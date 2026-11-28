@@ -1,0 +1,201 @@
+// Find the globe container and the message shown while country data loads.
+const globeElement = document.getElementById("globe");
+const statusElement = document.getElementById("globe-status");
+
+// Create the globe inside its container and set its size and Earth texture.
+const globe = Globe()(globeElement)
+    .width(globeElement.clientWidth)
+    .height(globeElement.clientHeight)
+    .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg");
+
+// Keep track of which country was clicked so it can be highlighted.
+let selectedCountry = null;
+// Initialize the country list and target country for the quiz.
+let countryList = [];
+let targetCountry = null;
+let acceptingAnswers = false;
+let attempts = 0;
+let revealedCountry = null;
+let deferredCountry = null;
+let selectedRegion = "all";
+let nextQuestionTimeout = null;
+let score = 0;
+
+const questionElement = document.getElementById("question");
+const regionSelectElement = document.getElementById("region-select");
+const restartButton = document.getElementById("restart-quiz");
+const scoreElement = document.getElementById("score");
+const maxScoreElement = document.getElementById("max-score");
+const countriesLeftElement = document.getElementById("countries-left");
+const correctCountries = new Set();
+
+// Use the original low-detail country layer; it omits very small countries.
+Promise.all([
+    fetch("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"),
+    fetch("french-guiana.geojson")
+])
+    .then(responses => {
+        const [countriesResponse, frenchGuianaResponse] = responses;
+        if (!countriesResponse.ok) {
+            throw new Error(`Country data request failed: ${countriesResponse.status}`);
+        }
+        if (!frenchGuianaResponse.ok) {
+            throw new Error(`French Guiana data request failed: ${frenchGuianaResponse.status}`);
+        }
+        return Promise.all([
+            countriesResponse.json(),
+            frenchGuianaResponse.json()
+        ]);
+    })
+    .then(([countries, frenchGuiana]) => {
+        // Keep French Guiana as an extra target; Antarctica stays in All Regions.
+        countryList = countries.features.concat(frenchGuiana.features);
+
+        // Use the country shapes to draw green, outlined regions on the globe.
+        globe
+            .polygonsData(countryList)
+            .polygonCapColor(country => {
+                if (correctCountries.has(country)) {
+                    return "limegreen";
+                }
+
+                if (country === revealedCountry) {
+                    return "orange";
+                }
+
+                if (country === selectedCountry) {
+                    return "red";
+                }
+
+                return "rgba(100, 180, 100, 0.25)";
+            })
+            .polygonSideColor(() => "transparent")
+            .polygonStrokeColor(() => "white")
+            // Raise the shapes slightly so they sit visibly above the globe.
+            .polygonAltitude(0.01)
+            .onPolygonClick(country => {
+                if (!acceptingAnswers || correctCountries.has(country)) {
+                    return;
+                }
+
+                selectedCountry = country;
+
+                if (country === targetCountry) {
+                    score++;
+                    correctCountries.add(country);
+                    questionElement.textContent = "Correct!";
+
+                    acceptingAnswers = false;
+                    clearTimeout(nextQuestionTimeout);
+                    nextQuestionTimeout = setTimeout(nextQuestion, 1000);
+
+                } else {
+                    score--;
+                    attempts++;
+
+                    if (attempts >= 3) {
+                        revealedCountry = targetCountry;
+                        deferredCountry = targetCountry;
+                        acceptingAnswers = false;
+
+                        questionElement.textContent = "This is "
+                            + targetCountry.properties.NAME;
+
+                        // Center the globe on the revealed country without changing zoom.
+                        const currentAltitude = globe.pointOfView().altitude;
+                        globe.pointOfView({
+                            lat: targetCountry.properties.LABEL_Y,
+                            lng: targetCountry.properties.LABEL_X,
+                            altitude: currentAltitude
+                        }, 1500);
+
+                        clearTimeout(nextQuestionTimeout);
+                        nextQuestionTimeout = setTimeout(nextQuestion, 3000);
+
+                    } else {
+                        questionElement.textContent = "Find "
+                            + targetCountry.properties.NAME
+                            + " (" + (3 - attempts) + " attempts remaining)";
+                   }
+                }
+
+                updateQuizStats();
+                globe.polygonCapColor(globe.polygonCapColor());
+            });
+        // Hide the loading message once the country shapes are ready.
+        statusElement.remove();
+
+        function getRegionCountries() {
+            return selectedRegion === "all"
+                ? countryList
+                : countryList.filter(country =>
+                    country.properties.CONTINENT === selectedRegion
+                );
+        }
+
+        function updateQuizStats() {
+            const regionCountries = getRegionCountries();
+            const countriesLeft = regionCountries.filter(country =>
+                !correctCountries.has(country)
+            ).length;
+
+            scoreElement.textContent = score;
+            maxScoreElement.textContent = regionCountries.length;
+            countriesLeftElement.textContent = countriesLeft;
+        }
+
+        function nextQuestion() {
+            selectedCountry = null;
+            revealedCountry = null;
+            attempts = 0;
+            acceptingAnswers = false;
+
+            const remainingCountries = getRegionCountries().filter(country =>
+                !correctCountries.has(country)
+            );
+            const questionCandidates = deferredCountry && remainingCountries.length > 1
+                ? remainingCountries.filter(country => country !== deferredCountry)
+                : remainingCountries;
+            deferredCountry = null;
+
+            updateQuizStats();
+            if (questionCandidates.length === 0) {
+                targetCountry = null;
+                questionElement.textContent = "Quiz complete!";
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * questionCandidates.length);
+            targetCountry = questionCandidates[randomIndex];
+            acceptingAnswers = true;
+            questionElement.textContent = "Find " + targetCountry.properties.NAME;
+            globe.polygonCapColor(globe.polygonCapColor());
+        }
+
+        function restartQuiz() {
+            clearTimeout(nextQuestionTimeout);
+            score = 0;
+            deferredCountry = null;
+            correctCountries.clear();
+            nextQuestion();
+        }
+
+        regionSelectElement.addEventListener("change", () => {
+            selectedRegion = regionSelectElement.value;
+            restartQuiz();
+        });
+        restartButton.addEventListener("click", restartQuiz);
+
+        nextQuestion();
+    })
+    .catch(error => {
+        // Show a helpful message in the page and details in the browser console.
+        statusElement.textContent = "Country boundaries could not be loaded. Check your internet connection and reload.";
+        console.error("Could not load country boundaries:", error);
+    });
+
+// Resize the globe whenever the browser window changes size.
+window.addEventListener("resize", () => {
+    globe
+        .width(globeElement.clientWidth)
+        .height(globeElement.clientHeight);
+});

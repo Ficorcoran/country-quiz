@@ -1,0 +1,55 @@
+
+body {
+    margin: 0;
+    background-color: #000000;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+h1 {
+    text-align: center;
+}
+
+h2 {
+    text-align: center;
+}
+
+#quiz-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 12px 12px;
+}
+
+#quiz-controls select,
+#quiz-controls button {
+    padding: 6px 10px;
+    font: inherit;
+}
+
+#quiz-stats {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 0 12px 12px;
+}
+
+#quiz-stats p {
+    margin: 0;
+}
+
+#globe {
+    width: 100%;
+    height: 85vh;
+    overflow: hidden;
+    position: relative;
+}
+
+#globe-status {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 16px;
+}
