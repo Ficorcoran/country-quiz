@@ -6,7 +6,7 @@ const statusElement = document.getElementById("globe-status");
 const globe = Globe()(globeElement)
     .width(globeElement.clientWidth)
     .height(globeElement.clientHeight)
-    .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg");
+    .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-day.jpg");
 
 // Keep track of which country was clicked so it can be highlighted.
 let selectedCountry = null;
