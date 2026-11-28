@@ -10,9 +10,9 @@
 </head>
 <body>
     <h1>Geography Quiz</h1>
-    <h2 id="question">Loading countries...</h2>
+    
     <div id="quiz-controls">
-        <label for="region-select">Practice region:</label>
+        <label for="region-select">Region:</label>
         <select id="region-select">
             <option value="all">All regions</option>
             <option value="Africa">Africa</option>
@@ -22,7 +22,9 @@
             <option value="Oceania">Oceania</option>
             <option value="South America">South America</option>
         </select>
-        <button id="restart-quiz" type="button">Restart quiz</button>
+        <button id="restart-quiz" type="button">Restart</button>
+    </div>
+    <h2 id="question">Loading countries...</h2>
     </div>
     <div id="quiz-stats" aria-live="polite">
         <p>Score: <span id="score">0</span> / <span id="max-score">0</span></p>
