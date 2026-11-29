@@ -70,6 +70,46 @@ Promise.all([
         ]);
     })
     .then(([countries, frenchGuiana]) => {
+        function getPolygonBounds(rings) {
+            const bounds = {
+                minLng: Infinity,
+                maxLng: -Infinity,
+                minLat: Infinity,
+                maxLat: -Infinity
+            };
+
+            rings.forEach(ring => {
+                ring.forEach(([lng, lat]) => {
+                    bounds.minLng = Math.min(bounds.minLng, lng);
+                    bounds.maxLng = Math.max(bounds.maxLng, lng);
+                    bounds.minLat = Math.min(bounds.minLat, lat);
+                    bounds.maxLat = Math.max(bounds.maxLat, lat);
+                });
+            });
+
+            return bounds;
+        }
+
+        const frenchGuianaFeature = frenchGuiana.features[0];
+        const frenchGuianaBounds = getPolygonBounds(
+            frenchGuianaFeature.geometry.coordinates
+        );
+        const franceFeature = countries.features.find(country =>
+            country.properties.NAME === "France"
+        );
+        if (!franceFeature || franceFeature.geometry.type !== "MultiPolygon") {
+            throw new Error("France country data is missing its expected multipolygon.");
+        }
+
+        // France includes French Guiana; remove that overlapping piece before adding it separately.
+        franceFeature.geometry.coordinates = franceFeature.geometry.coordinates.filter(polygon => {
+            const bounds = getPolygonBounds(polygon);
+            return bounds.maxLng < frenchGuianaBounds.minLng
+                || bounds.minLng > frenchGuianaBounds.maxLng
+                || bounds.maxLat < frenchGuianaBounds.minLat
+                || bounds.minLat > frenchGuianaBounds.maxLat;
+        });
+
         // Keep French Guiana as an extra target; Antarctica stays in All Regions.
         countryList = countries.features.concat(frenchGuiana.features);
 
