@@ -6,7 +6,17 @@ const statusElement = document.getElementById("globe-status");
 const globe = Globe()(globeElement)
     .width(globeElement.clientWidth)
     .height(globeElement.clientHeight)
-    .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg");
+    .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
+    .htmlElementsData([])
+    .htmlLat(label => label.lat)
+    .htmlLng(label => label.lng)
+    .htmlAltitude(0.03)
+    .htmlElement(label => {
+        const element = document.createElement("div");
+        element.className = "country-name-label";
+        element.textContent = label.name;
+        return element;
+    });
 
 // Keep track of which country was clicked so it can be highlighted.
 let selectedCountry = null;
@@ -20,14 +30,26 @@ let deferredCountry = null;
 let selectedRegion = "all";
 let nextQuestionTimeout = null;
 let score = 0;
+let wrongCountryLabel = null;
 
 const questionElement = document.getElementById("question");
 const regionSelectElement = document.getElementById("region-select");
 const restartButton = document.getElementById("restart-quiz");
+const showCountryNameElement = document.getElementById("show-country-name");
 const scoreElement = document.getElementById("score");
 const maxScoreElement = document.getElementById("max-score");
 const countriesLeftElement = document.getElementById("countries-left");
 const correctCountries = new Set();
+
+function updateWrongCountryLabel() {
+    globe.htmlElementsData(
+        showCountryNameElement.checked && wrongCountryLabel
+            ? [wrongCountryLabel]
+            : []
+    );
+}
+
+showCountryNameElement.addEventListener("change", updateWrongCountryLabel);
 
 // Use the original low-detail country layer; it omits very small countries.
 Promise.all([
@@ -73,7 +95,7 @@ Promise.all([
             .polygonStrokeColor(() => "white")
             // Raise the shapes slightly so they sit visibly above the globe.
             .polygonAltitude(0.01)
-            .onPolygonClick(country => {
+            .onPolygonClick((country, event, coordinates) => {
                 if (!acceptingAnswers || correctCountries.has(country)) {
                     return;
                 }
@@ -84,6 +106,8 @@ Promise.all([
                     score++;
                     correctCountries.add(country);
                     questionElement.textContent = "Correct!";
+                    wrongCountryLabel = null;
+                    updateWrongCountryLabel();
 
                     acceptingAnswers = false;
                     clearTimeout(nextQuestionTimeout);
@@ -92,6 +116,12 @@ Promise.all([
                 } else {
                     score--;
                     attempts++;
+                    wrongCountryLabel = {
+                        lat: coordinates.lat,
+                        lng: coordinates.lng,
+                        name: country.properties.NAME
+                    };
+                    updateWrongCountryLabel();
 
                     if (attempts >= 3) {
                         revealedCountry = targetCountry;
@@ -147,6 +177,8 @@ Promise.all([
         function nextQuestion() {
             selectedCountry = null;
             revealedCountry = null;
+            wrongCountryLabel = null;
+            updateWrongCountryLabel();
             attempts = 0;
             acceptingAnswers = false;
 

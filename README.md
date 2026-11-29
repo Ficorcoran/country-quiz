@@ -11,6 +11,7 @@ Available for play at https://ficorcoran.github.io/country-quiz/
 - Interactive 3D globe with rotation and zoom controls
 - Randomized country identification questions
 - Visual feedback for correct and incorrect answers
+- Incorrect country names appear on the clicked location and can be toggled
 - Three attempts per question
 - Automatic rotation to reveal missed countries
 - Persistent highlighting of correctly identified countries during each quiz

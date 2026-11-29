@@ -29,6 +29,23 @@ h2 {
     font: inherit;
 }
 
+#quiz-controls input[type="checkbox"] {
+    margin: 0 8px 0 -4px;
+}
+
+.country-name-label {
+    padding: 5px 8px;
+    border: 2px solid white;
+    border-radius: 4px;
+    background: #b3261e;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 #quiz-stats {
     display: flex;
     justify-content: center;
