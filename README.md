@@ -31,7 +31,7 @@ Available for play at https://ficorcoran.github.io/country-quiz/
 
 - **[Natural Earth](https://www.naturalearthdata.com/)** — Admin 0 country boundaries at 1:110 million scale, provided in GeoJSON format. Used for country polygons, names, and geographic coordinates.
 - **[Natural Earth Vector Dataset](https://github.com/nvkelso/natural-earth-vector)** — Source repository for the geographic data.
-- **[Earth Day Image](https://github.com/vasturiano/three-globe/blob/master/example/img/earth-blue-marble.jpg)** — Earth surface texture accessed through the Three-Globe library's example assets.
+- **[Earth Image](https://github.com/vasturiano/three-globe/blob/master/example/img/earth-blue-marble.jpg)** — Earth surface texture accessed through the Three-Globe library's example assets.
 
 ## Limitations
 
